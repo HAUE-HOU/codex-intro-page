@@ -1,0 +1,869 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Codex | 把想法推进到代码里</title>
+  <style>
+    :root {
+      --bg: #f5f1e9;
+      --ink: #171512;
+      --muted: #70685d;
+      --line: rgba(23, 21, 18, .13);
+      --panel: rgba(255, 252, 246, .68);
+      --accent: #1b6f68;
+      --accent-2: #d65f36;
+      --deep: #0d2f31;
+      --shadow: 0 24px 70px rgba(29, 25, 18, .16);
+      --ease: cubic-bezier(.2, .8, .2, 1);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 80% 12%, rgba(214, 95, 54, .16), transparent 28rem),
+        radial-gradient(circle at 8% 20%, rgba(27, 111, 104, .13), transparent 24rem),
+        linear-gradient(135deg, #fbf8f1, var(--bg) 48%, #eee5d6);
+      font-family: "Inter", "SF Pro Display", "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 4;
+      background-image:
+        linear-gradient(rgba(23, 21, 18, .035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(23, 21, 18, .035) 1px, transparent 1px);
+      background-size: 42px 42px;
+      mask-image: linear-gradient(to bottom, rgba(0,0,0,.72), transparent 72%);
+    }
+
+    .grain {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      pointer-events: none;
+      opacity: .18;
+      mix-blend-mode: multiply;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 250 250' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E");
+    }
+
+    .cursor-glow {
+      position: fixed;
+      width: 28rem;
+      height: 28rem;
+      left: 0;
+      top: 0;
+      z-index: 1;
+      border-radius: 999px;
+      pointer-events: none;
+      transform: translate3d(-50%, -50%, 0);
+      background: radial-gradient(circle, rgba(27,111,104,.18), rgba(214,95,54,.11) 34%, transparent 68%);
+      filter: blur(16px);
+      opacity: .8;
+    }
+
+    #flow {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+      opacity: .72;
+    }
+
+    .shell {
+      position: relative;
+      z-index: 2;
+      width: min(1180px, calc(100% - 40px));
+      margin: 0 auto;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      backdrop-filter: blur(18px);
+      background: rgba(245, 241, 233, .7);
+      border-bottom: 1px solid rgba(23, 21, 18, .08);
+    }
+
+    .nav {
+      height: 72px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 22px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 760;
+      font-size: 18px;
+    }
+
+    .mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      background: conic-gradient(from 190deg, var(--deep), var(--accent), var(--accent-2), var(--deep));
+      box-shadow: 0 12px 30px rgba(13, 47, 49, .22);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .mark::after {
+      content: "";
+      position: absolute;
+      inset: 7px;
+      border: 1px solid rgba(255,255,255,.75);
+      border-radius: 5px;
+    }
+
+    nav {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    nav a, .ghost {
+      color: inherit;
+      text-decoration: none;
+      padding: 9px 12px;
+      border-radius: 8px;
+      transition: background .25s ease, color .25s ease, transform .25s ease;
+    }
+
+    nav a:hover, .ghost:hover {
+      background: rgba(23, 21, 18, .07);
+      color: var(--ink);
+      transform: translateY(-1px);
+    }
+
+    .hero {
+      min-height: calc(100vh - 72px);
+      display: grid;
+      grid-template-columns: minmax(0, 1.02fr) minmax(320px, .98fr);
+      gap: 54px;
+      align-items: center;
+      padding: 76px 0 88px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--deep);
+      font-size: 14px;
+      line-height: 1;
+      padding: 8px 11px;
+      border: 1px solid rgba(13, 47, 49, .14);
+      border-radius: 999px;
+      background: rgba(255, 252, 246, .55);
+      box-shadow: 0 10px 30px rgba(13, 47, 49, .08);
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: var(--accent-2);
+      box-shadow: 0 0 0 6px rgba(214, 95, 54, .12);
+    }
+
+    h1 {
+      margin: 24px 0 20px;
+      max-width: 760px;
+      font-size: clamp(46px, 8vw, 96px);
+      line-height: .96;
+      letter-spacing: 0;
+      font-weight: 820;
+    }
+
+    .lead {
+      max-width: 620px;
+      color: #4e473e;
+      font-size: clamp(17px, 2vw, 22px);
+      line-height: 1.7;
+      margin: 0 0 34px;
+    }
+
+    .hero-actions {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 48px;
+      padding: 0 18px;
+      border: 1px solid var(--ink);
+      border-radius: 8px;
+      color: #fff;
+      background: var(--ink);
+      text-decoration: none;
+      font-weight: 700;
+      box-shadow: 0 18px 42px rgba(23, 21, 18, .18);
+      transition: transform .28s var(--ease), box-shadow .28s var(--ease), background .28s ease;
+    }
+
+    .button:hover {
+      transform: translateY(-3px);
+      background: #27231f;
+      box-shadow: 0 24px 56px rgba(23, 21, 18, .24);
+    }
+
+    .ghost {
+      border: 1px solid var(--line);
+      color: var(--ink);
+      background: rgba(255, 252, 246, .48);
+      font-weight: 700;
+      min-height: 48px;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .proof {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-top: 44px;
+      max-width: 650px;
+    }
+
+    .proof div {
+      border-top: 1px solid var(--line);
+      padding-top: 14px;
+    }
+
+    .proof strong {
+      display: block;
+      font-size: 24px;
+      margin-bottom: 4px;
+    }
+
+    .proof span {
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .product {
+      position: relative;
+      min-height: 590px;
+      perspective: 1300px;
+    }
+
+    .window {
+      position: absolute;
+      inset: 28px 0 auto auto;
+      width: min(100%, 540px);
+      min-height: 464px;
+      border: 1px solid rgba(23, 21, 18, .18);
+      border-radius: 12px;
+      background: rgba(18, 24, 22, .9);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      transform: rotateX(7deg) rotateY(-11deg) rotateZ(1deg);
+      transform-style: preserve-3d;
+      transition: transform .2s ease;
+    }
+
+    .window::before {
+      content: "";
+      display: block;
+      height: 42px;
+      background: linear-gradient(180deg, rgba(255,255,255,.1), rgba(255,255,255,.02));
+      border-bottom: 1px solid rgba(255,255,255,.1);
+    }
+
+    .traffic {
+      position: absolute;
+      top: 15px;
+      left: 16px;
+      display: flex;
+      gap: 8px;
+    }
+
+    .traffic i {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      background: #e85b42;
+    }
+
+    .traffic i:nth-child(2) { background: #e8b847; }
+    .traffic i:nth-child(3) { background: #49b375; }
+
+    .terminal {
+      padding: 24px;
+      color: #e8f3eb;
+      font-family: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+      font-size: 14px;
+      line-height: 1.72;
+    }
+
+    .line {
+      display: flex;
+      gap: 12px;
+      border-bottom: 1px solid rgba(255,255,255,.06);
+      padding: 9px 0;
+    }
+
+    .line b {
+      color: #7bd6c9;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .line span { color: rgba(232, 243, 235, .84); }
+    .line.hot span { color: #ffd4b8; }
+
+    .suggestion {
+      position: absolute;
+      right: 16px;
+      bottom: 18px;
+      width: min(380px, calc(100% - 32px));
+      border: 1px solid rgba(255,255,255,.13);
+      border-radius: 10px;
+      background: rgba(255, 252, 246, .09);
+      backdrop-filter: blur(12px);
+      color: rgba(255,255,255,.92);
+      padding: 14px;
+      font-family: "Inter", "PingFang SC", sans-serif;
+    }
+
+    .suggestion small {
+      display: block;
+      color: #8fe0d4;
+      margin-bottom: 8px;
+    }
+
+    .floating-note {
+      position: absolute;
+      left: 0;
+      bottom: 64px;
+      width: 245px;
+      border: 1px solid rgba(23, 21, 18, .12);
+      border-radius: 12px;
+      padding: 16px;
+      background: rgba(255, 252, 246, .72);
+      box-shadow: 0 20px 60px rgba(23,21,18,.13);
+      backdrop-filter: blur(18px);
+      animation: float 5.2s ease-in-out infinite;
+    }
+
+    .floating-note strong {
+      display: block;
+      font-size: 14px;
+      margin-bottom: 8px;
+    }
+
+    .floating-note p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.58;
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translate3d(0, 0, 0); }
+      50% { transform: translate3d(0, -16px, 0); }
+    }
+
+    section {
+      padding: 92px 0;
+      border-top: 1px solid rgba(23, 21, 18, .1);
+    }
+
+    .section-title {
+      display: grid;
+      grid-template-columns: minmax(0, .8fr) minmax(320px, 1.1fr);
+      gap: 48px;
+      align-items: end;
+      margin-bottom: 34px;
+    }
+
+    h2 {
+      margin: 0;
+      font-size: clamp(32px, 5vw, 58px);
+      line-height: 1.04;
+      letter-spacing: 0;
+    }
+
+    .section-title p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 17px;
+      line-height: 1.72;
+    }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+
+    .card {
+      min-height: 260px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 24px;
+      background: rgba(255, 252, 246, .54);
+      box-shadow: 0 18px 54px rgba(23, 21, 18, .08);
+      backdrop-filter: blur(16px);
+      transition: transform .35s var(--ease), box-shadow .35s var(--ease), background .35s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-8px);
+      background: rgba(255, 252, 246, .76);
+      box-shadow: 0 24px 70px rgba(23, 21, 18, .13);
+    }
+
+    .num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      color: #fff;
+      background: var(--deep);
+      font-weight: 780;
+      margin-bottom: 34px;
+    }
+
+    .card h3 {
+      margin: 0 0 12px;
+      font-size: 22px;
+    }
+
+    .card p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.7;
+    }
+
+    .workflow {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .panel {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel);
+      backdrop-filter: blur(18px);
+      box-shadow: 0 18px 54px rgba(23,21,18,.09);
+      overflow: hidden;
+    }
+
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .steps { padding: 12px; }
+    .step {
+      display: grid;
+      grid-template-columns: 34px 1fr;
+      gap: 12px;
+      padding: 15px 12px;
+      border-radius: 8px;
+      transition: background .25s ease, transform .25s var(--ease);
+    }
+
+    .step:hover {
+      background: rgba(23, 21, 18, .055);
+      transform: translateX(4px);
+    }
+
+    .step i {
+      width: 24px;
+      height: 24px;
+      border-radius: 7px;
+      background: rgba(27, 111, 104, .13);
+      border: 1px solid rgba(27, 111, 104, .25);
+      margin-top: 2px;
+    }
+
+    .step strong {
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    .step span {
+      color: var(--muted);
+      line-height: 1.55;
+      font-size: 14px;
+    }
+
+    .code-preview {
+      background: #111714;
+      color: #eaf5ee;
+      min-height: 100%;
+      padding: 20px;
+      margin: 0;
+      font: 14px/1.72 "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+      white-space: pre-wrap;
+    }
+
+    .code-preview em {
+      color: #79d6c9;
+      font-style: normal;
+    }
+
+    .code-preview b {
+      color: #ffd0a5;
+      font-weight: 500;
+    }
+
+    .quote {
+      display: grid;
+      grid-template-columns: .9fr 1.1fr;
+      gap: 42px;
+      align-items: center;
+      padding: 38px;
+      border-radius: 12px;
+      background: #162f2e;
+      color: #fff8ed;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      position: relative;
+    }
+
+    .quote::after {
+      content: "";
+      position: absolute;
+      width: 340px;
+      height: 340px;
+      right: -120px;
+      top: -120px;
+      background: radial-gradient(circle, rgba(214,95,54,.38), transparent 68%);
+    }
+
+    .quote h2 { color: #fff8ed; }
+    .quote p {
+      position: relative;
+      z-index: 1;
+      margin: 0;
+      color: rgba(255, 248, 237, .78);
+      font-size: 18px;
+      line-height: 1.8;
+    }
+
+    footer {
+      padding: 34px 0 46px;
+      color: var(--muted);
+      border-top: 1px solid rgba(23, 21, 18, .1);
+    }
+
+    .footer-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    [data-reveal] {
+      opacity: 0;
+      transform: translateY(26px);
+      transition: opacity .75s var(--ease), transform .75s var(--ease);
+    }
+
+    [data-reveal].visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    @media (max-width: 900px) {
+      nav { display: none; }
+      .hero {
+        grid-template-columns: 1fr;
+        padding-top: 48px;
+        gap: 24px;
+      }
+      .product { min-height: 520px; }
+      .window {
+        position: relative;
+        inset: auto;
+        width: 100%;
+        transform: none;
+      }
+      .floating-note {
+        left: 18px;
+        bottom: -18px;
+      }
+      .section-title, .workflow, .quote {
+        grid-template-columns: 1fr;
+      }
+      .cards {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .shell { width: min(100% - 24px, 1180px); }
+      .nav { height: 64px; }
+      .hero { padding-bottom: 58px; }
+      h1 { font-size: 44px; }
+      .proof { grid-template-columns: 1fr; }
+      .terminal, .code-preview { font-size: 12px; }
+      .line { gap: 8px; }
+      .floating-note { display: none; }
+      section { padding: 64px 0; }
+      .quote { padding: 26px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        scroll-behavior: auto !important;
+        transition-duration: .01ms !important;
+      }
+      .cursor-glow, #flow { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="flow" aria-hidden="true"></canvas>
+  <div class="cursor-glow" aria-hidden="true"></div>
+  <div class="grain" aria-hidden="true"></div>
+
+  <header>
+    <div class="shell nav">
+      <div class="brand"><span class="mark" aria-hidden="true"></span>Codex</div>
+      <nav aria-label="页面导航">
+        <a href="#think">怎么帮你</a>
+        <a href="#flowing">工作方式</a>
+        <a href="#team">团队协作</a>
+        <a class="ghost" href="#start">开始使用</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="shell hero" id="start">
+      <div data-reveal>
+        <div class="eyebrow"><span class="dot"></span>代码助手，不抢方向盘</div>
+        <h1>Codex 把需求推进到可运行的代码里。</h1>
+        <p class="lead">它读项目、改文件、跑命令、看报错，然后把过程留在你能审查的位置。适合处理那些不难说清，但真正做起来要跨很多文件的小到中型工程任务。</p>
+        <div class="hero-actions">
+          <a class="button" href="#think">看看它能做什么</a>
+          <a class="ghost" href="#flowing">查看工作流</a>
+        </div>
+        <div class="proof" aria-label="Codex 特点">
+          <div><strong>读上下文</strong><span>先理解仓库结构，再决定从哪里动手。</span></div>
+          <div><strong>真执行</strong><span>能编辑文件、运行测试，也会说明失败原因。</span></div>
+          <div><strong>可审查</strong><span>每一步改动都落在本地项目里。</span></div>
+        </div>
+      </div>
+
+      <div class="product" data-reveal>
+        <div class="window" id="tiltWindow">
+          <div class="traffic"><i></i><i></i><i></i></div>
+          <div class="terminal" aria-label="Codex 终端示意">
+            <div class="line"><b>user</b><span>把登录页的异常状态补齐，别大改样式。</span></div>
+            <div class="line"><b>codex</b><span>我先看路由、表单组件和现有错误处理。</span></div>
+            <div class="line hot"><b>edit</b><span>auth/LoginForm.tsx + login.css</span></div>
+            <div class="line"><b>test</b><span>npm run test -- LoginForm</span></div>
+            <div class="line"><b>result</b><span>新增网络失败、密码错误、加载中三个状态。</span></div>
+          </div>
+          <div class="suggestion">
+            <small>本次建议</small>
+            <div>保留现有表单结构，只把状态机补完整；这样改动小，回归范围也清楚。</div>
+          </div>
+        </div>
+        <aside class="floating-note">
+          <strong>不是生成一段代码就结束</strong>
+          <p>它更像一个会动手的工程同事：先读，再改，再验证，最后告诉你动了哪里。</p>
+        </aside>
+      </div>
+    </section>
+
+    <section class="shell" id="think">
+      <div class="section-title" data-reveal>
+        <h2>把琐碎但关键的工程工作接过去。</h2>
+        <p>Codex 适合处理明确、有边界、需要落地的任务。你给目标，它会在当前项目里找入口，按已有风格完成修改。</p>
+      </div>
+      <div class="cards">
+        <article class="card" data-reveal>
+          <span class="num">1</span>
+          <h3>修 bug</h3>
+          <p>复现问题、定位代码、加保护条件，必要时补测试。它会把假设和验证结果说清楚。</p>
+        </article>
+        <article class="card" data-reveal>
+          <span class="num">2</span>
+          <h3>补功能</h3>
+          <p>从页面、接口到状态处理，按现有架构推进，不为了炫技引入新的复杂度。</p>
+        </article>
+        <article class="card" data-reveal>
+          <span class="num">3</span>
+          <h3>整理代码</h3>
+          <p>清掉重复逻辑、补齐边界、改善命名。目标是让下一次维护更轻，而不是把项目翻新一遍。</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="shell" id="flowing">
+      <div class="section-title" data-reveal>
+        <h2>工作流简单，但不是草率。</h2>
+        <p>它不会只给一段孤立答案，而是围绕仓库里的真实文件工作。你能看到它为什么这么改，也能继续追问每个选择。</p>
+      </div>
+      <div class="workflow">
+        <div class="panel" data-reveal>
+          <div class="panel-head"><span>Codex 的处理顺序</span><span>4 steps</span></div>
+          <div class="steps">
+            <div class="step"><i></i><div><strong>理解目标</strong><span>把你的自然语言请求转成可执行的工程任务。</span></div></div>
+            <div class="step"><i></i><div><strong>阅读项目</strong><span>查看目录、依赖、调用关系和现有代码风格。</span></div></div>
+            <div class="step"><i></i><div><strong>小步修改</strong><span>只动相关文件，尽量减少无关重构和噪音。</span></div></div>
+            <div class="step"><i></i><div><strong>验证结果</strong><span>运行命令、检查输出，把剩余风险直接告诉你。</span></div></div>
+          </div>
+        </div>
+        <div class="panel" data-reveal>
+          <div class="panel-head"><span>一次改动的样子</span><span>local diff</span></div>
+          <pre class="code-preview"><code><em>scope</em>: auth form
+
+<b>changed</b>
+  LoginForm.tsx
+  login.css
+  LoginForm.test.tsx
+
+<b>verified</b>
+  7 tests passed
+  loading state checked
+  server error copied from API message
+
+<em>note</em>
+  No route or API contract changes.</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="shell" id="team">
+      <div class="quote" data-reveal>
+        <h2>它应该让工程师更专注，而不是更忙。</h2>
+        <p>好的代码助手不需要把自己讲得很神。它的价值在于少打断、少绕路、少制造新问题。Codex 更适合做那些你本来就会做，但希望有人先推进一版、跑完验证、整理清楚的工作。</p>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="shell footer-row">
+      <span>Codex introduction page</span>
+      <span>Built as a local single-file frontend.</span>
+    </div>
+  </footer>
+
+  <script>
+    const glow = document.querySelector('.cursor-glow');
+    const tiltWindow = document.querySelector('#tiltWindow');
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const pointer = { x: innerWidth * .72, y: innerHeight * .28, tx: innerWidth * .72, ty: innerHeight * .28 };
+
+    window.addEventListener('pointermove', event => {
+      pointer.tx = event.clientX;
+      pointer.ty = event.clientY;
+    }, { passive: true });
+
+    function animatePointer() {
+      pointer.x += (pointer.tx - pointer.x) * .11;
+      pointer.y += (pointer.ty - pointer.y) * .11;
+      glow.style.transform = `translate3d(${pointer.x}px, ${pointer.y}px, 0) translate3d(-50%, -50%, 0)`;
+
+      if (tiltWindow && innerWidth > 900) {
+        const rect = tiltWindow.getBoundingClientRect();
+        const px = (pointer.x - rect.left) / rect.width - .5;
+        const py = (pointer.y - rect.top) / rect.height - .5;
+        tiltWindow.style.transform = `rotateX(${7 - py * 4}deg) rotateY(${-11 + px * 5}deg) rotateZ(1deg)`;
+      }
+      requestAnimationFrame(animatePointer);
+    }
+
+    if (!prefersReduced) animatePointer();
+
+    const revealObserver = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('visible');
+          revealObserver.unobserve(entry.target);
+        }
+      });
+    }, { threshold: .18 });
+
+    document.querySelectorAll('[data-reveal]').forEach((el, index) => {
+      el.style.transitionDelay = `${Math.min(index * 70, 260)}ms`;
+      revealObserver.observe(el);
+    });
+
+    const canvas = document.querySelector('#flow');
+    const ctx = canvas.getContext('2d');
+    let w = 0;
+    let h = 0;
+    let dpr = 1;
+    const particles = Array.from({ length: 76 }, () => ({
+      x: Math.random(),
+      y: Math.random(),
+      s: .35 + Math.random() * 1.3,
+      a: Math.random() * Math.PI * 2,
+      v: .08 + Math.random() * .22
+    }));
+
+    function resize() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      w = window.innerWidth;
+      h = window.innerHeight;
+      canvas.width = Math.floor(w * dpr);
+      canvas.height = Math.floor(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    window.addEventListener('resize', resize, { passive: true });
+    resize();
+
+    function drawFlow(now) {
+      if (prefersReduced) return;
+      ctx.clearRect(0, 0, w, h);
+      const t = now * .00018;
+      particles.forEach(p => {
+        p.a += .002 * p.v;
+        const ox = Math.sin(t * 5 + p.a) * 26;
+        const oy = Math.cos(t * 4 + p.a * 1.7) * 18;
+        const x = ((p.x * w + ox + t * 120 * p.v) % (w + 80)) - 40;
+        const y = p.y * h + oy;
+        const alpha = .08 + Math.sin(t * 7 + p.a) * .025;
+        ctx.beginPath();
+        ctx.fillStyle = `rgba(13, 47, 49, ${alpha})`;
+        ctx.arc(x, y, p.s, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      requestAnimationFrame(drawFlow);
+    }
+
+    requestAnimationFrame(drawFlow);
+  </script>
+</body>
+</html>
